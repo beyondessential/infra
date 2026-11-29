@@ -29,7 +29,7 @@ if (imageTag) {
       {
         apiGroups: ['batch'],
         resources: ['jobs'],
-        verbs: ['get', 'list', 'watch', 'patch'],
+        verbs: ['get', 'list', 'watch', 'patch', 'delete'],
       },
       {
         apiGroups: ['postgresql.cnpg.io'],
