@@ -112,6 +112,7 @@ The renderer MUST treat a behaviour in the following table as present from the f
 | The `facility-N-setup-sync` Job seeds the central address and credentials of a facility. | 2.60.0 | The facility configuration carries the sync setup itself, and the Job is omitted. |
 | A facility has FHIR workers. | 2.60.0 | A facility has no FHIR workers. |
 | Tamanu creates and manages its own `tamanu_raw` and `tamanu_reporting` database roles. | 2.60.0 | The `raw` and `reporting` roles, their password Secrets and the variables that read them are kept. |
+| Tamanu reads its token signing secrets and its time zone from the environment before its configuration. | 2.62.0 | The rendered configuration of each server also carries the signing secret and time zone keys, mapped from the same environment variables. |
 | The seed top-up Job exists. | 2.65.0 | The Job is omitted. |
 | The Tamanu image reports whether migrations are pending, and the `<server>-quiesce` and `<server>-resume` Jobs and the quiesce service account exist. | 2.67.0 | The Jobs and the service account are omitted, and the processes of each server keep running while its migrator runs. |
 

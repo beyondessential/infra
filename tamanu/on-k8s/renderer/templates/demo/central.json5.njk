@@ -1,12 +1,16 @@
 {
   canonicalHostName: 'https://{{ fqdn }}',
+  {%- if authAndTimeZoneInConfig %}
   countryTimeZone: '{{ timezone }}',
   primaryTimeZone: '{{ timezone }}',
+  {%- endif %}
   auth: {
+    {%- if authAndTimeZoneInConfig %}
     secret: '{{ 40 | randomstring }}',
     refreshToken: {
       secret: '{{ 40 | randomstring }}',
     },
+    {%- endif %}
     useHardcodedPermissions: false,
   },
   errors: {

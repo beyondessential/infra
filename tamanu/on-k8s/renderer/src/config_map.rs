@@ -6,11 +6,11 @@
 //! `{name}/facility.json5.njk` and `{name}/provisioning.json5.njk`. A name that
 //! lacks a file falls back to `basic` for that file.
 //!
-//! Rendering is deterministic. The `randomstring` filter yields a fixed
-//! placeholder and the real secrets reach the servers through environment
-//! variables from a Secret, which take precedence over the file. A ConfigMap's
-//! data is written once: the Application ignores later differences on it, so
-//! per-deployment edits survive deploys.
+//! Rendering is deterministic. The real secrets reach the servers through
+//! environment variables from a Secret. Below Tamanu 2.62 the file also holds
+//! the fixed placeholder the `randomstring` filter yields, which the environment
+//! overrides. A ConfigMap's data is written once: the Application ignores later
+//! differences on it, so per-deployment edits survive deploys.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -152,6 +152,10 @@ impl Templates {
 		ctx.insert(
 			"migrateOnStartupInConfig".into(),
 			cfg.has_migrate_on_startup_config().into(),
+		);
+		ctx.insert(
+			"authAndTimeZoneInConfig".into(),
+			cfg.has_auth_and_time_zone_config().into(),
 		);
 		let rendered = environment()
 			.render_str(&source, to_jinja(&Value::Object(ctx)))
@@ -463,6 +467,55 @@ mod tests {
 		assert!(central_text(Some("2.61.4")).contains("migrateOnStartup: false"));
 		assert!(central_text(None).contains("migrateOnStartup: false"));
 		assert!(!central_text(Some("2.62.0")).contains("migrateOnStartup"));
+	}
+
+	#[test]
+	fn auth_secrets_and_time_zone_are_written_below_2_62_only() {
+		let configs = |template: &str, version: Option<&str>| {
+			render(
+				&cfg(template, version),
+				&Templates::Embedded,
+				&json!({}),
+				&json!({}),
+			)
+			.unwrap()
+			.into_iter()
+			.filter(|m| m["data"]["local.json5"].is_string())
+			.map(|m| {
+				let name = m["metadata"]["name"].as_str().unwrap().to_owned();
+				(
+					name,
+					parse_json5(m["data"]["local.json5"].as_str().unwrap()).unwrap(),
+				)
+			})
+			.collect::<Vec<_>>()
+		};
+		let moved = [
+			"/auth/secret",
+			"/auth/refreshSecret",
+			"/auth/refreshToken",
+			"/countryTimeZone",
+			"/primaryTimeZone",
+			"/localisation/timeZone",
+		];
+		for template in ["basic", "pr", "rc", "nofeatures", "demo"] {
+			for version in [Some("2.61.4"), None] {
+				for (name, config) in configs(template, version) {
+					assert!(
+						config.pointer("/auth/secret").is_some(),
+						"{template} {version:?} {name}"
+					);
+				}
+			}
+			for (name, config) in configs(template, Some("2.62.0")) {
+				assert!(config["canonicalHostName"].is_string(), "{template} {name}");
+				for path in moved {
+					assert!(config.pointer(path).is_none(), "{template} {name} {path}");
+				}
+			}
+		}
+		let facility = &configs("basic", Some("2.61.4"))[1].1;
+		assert!(facility["countryTimeZone"].is_string());
 	}
 
 	#[test]

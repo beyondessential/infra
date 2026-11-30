@@ -300,6 +300,10 @@ const TAMANU_READS_MIGRATE_ON_STARTUP_ENV: &str = "2.62.0-0";
 /// `AUTH_REFRESH_SECRET`, through the `auth.refreshSecret` config key.
 const TAMANU_READS_REFRESH_TOKEN_SECRET_ENV: &str = "2.62.0-0";
 
+/// The first Tamanu release that reads `AUTH_SECRET` and `TZ` before the
+/// `auth.secret` and time zone config keys.
+const TAMANU_READS_AUTH_SECRET_AND_TZ_ENV: &str = "2.62.0-0";
+
 impl Config {
 	/// Whether central takes its refresh-token secret as `AUTH_REFRESH_TOKEN_SECRET`
 	/// rather than `AUTH_REFRESH_SECRET`. An unresolvable version reads as too old.
@@ -315,6 +319,15 @@ impl Config {
 	/// unresolvable version reads as too old, so it is kept.
 	pub fn has_migrate_on_startup_config(&self) -> bool {
 		!self.at_least_version(TAMANU_READS_MIGRATE_ON_STARTUP_ENV)
+	}
+}
+
+impl Config {
+	/// Whether the config file and its environment mapping still carry the auth
+	/// secrets and time zone. An unresolvable version reads as too old, so they
+	/// are kept.
+	pub fn has_auth_and_time_zone_config(&self) -> bool {
+		!self.at_least_version(TAMANU_READS_AUTH_SECRET_AND_TZ_ENV)
 	}
 }
 

@@ -170,7 +170,6 @@ impl<'a> PodFactory<'a> {
 /// config keys come from which environment variables.
 pub fn config_from_env(cfg: &Config) -> Value {
 	let mut env = json!({
-		"auth": { "secret": "AUTH_SECRET" },
 		"db": {
 			"host": "DB_HOST",
 			"username": "DB_USERNAME",
@@ -185,6 +184,9 @@ pub fn config_from_env(cfg: &Config) -> Value {
 	});
 	if cfg.has_legacy_report_roles() {
 		env["db"]["reportSchemas"] = postgres::legacy_report_schemas_env();
+	}
+	if cfg.has_auth_and_time_zone_config() {
+		env["auth"] = json!({ "secret": "AUTH_SECRET" });
 	}
 	env
 }
@@ -256,6 +258,18 @@ mod tests {
 		assert_eq!(logins(None), (true, true, true));
 		assert_eq!(logins(Some("2.59.9")), (true, true, true));
 		assert_eq!(logins(Some("2.60.0")), (false, true, false));
+	}
+
+	#[test]
+	fn config_from_env_maps_auth_secret_below_2_62_only() {
+		let mapped = |version| {
+			config_from_env(&cfg_at("sha-abc", version))
+				.pointer("/auth/secret")
+				.cloned()
+		};
+		assert_eq!(mapped(None), Some(json!("AUTH_SECRET")));
+		assert_eq!(mapped(Some("2.61.4")), Some(json!("AUTH_SECRET")));
+		assert_eq!(mapped(Some("2.62.0")), None);
 	}
 
 	#[test]
