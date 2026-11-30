@@ -17,7 +17,9 @@
   },
   auth: {
     useHardcodedPermissions: false,
+    {%- if authAndTimeZoneInConfig %}
     secret: '{{ 40 | randomstring }}',
+    {%- endif %}
   },
   proxy: {
     trusted: ['loopback', '{{ networkV4Cidr }}', '{{ networkV6Cidr }}'],
@@ -34,10 +36,12 @@
       department: 'Emergency',
     },
   },
+  {%- if authAndTimeZoneInConfig %}
   countryTimeZone: '{{ timezone }}',
   localisation: {
     timeZone: '{{ timezone }}',
   },
+  {%- endif %}
   serverFacilityId: '{{ facilityId }}',
   deviceId: '{{ deviceId }}',
   integrations: {

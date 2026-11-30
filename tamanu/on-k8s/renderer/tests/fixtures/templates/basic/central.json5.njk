@@ -1,11 +1,15 @@
 {
   canonicalHostName: 'https://{{ fqdn }}',
   auth: {
+    {%- if authAndTimeZoneInConfig %}
     secret: '{{ 40 | randomstring }}',
     refreshSecret: '{{ 40 | randomstring }}',
+    {%- endif %}
   },
   proxy: {
     trusted: ['loopback', '{{ networkV4Cidr }}', '{{ networkV6Cidr }}'],
   },
+  {%- if authAndTimeZoneInConfig %}
   countryTimeZone: '{{ timezone }}',
+  {%- endif %}
 }

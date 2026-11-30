@@ -250,17 +250,12 @@ pub fn deployment(
 /// come from which environment variables.
 pub fn config_from_env(cfg: &Config) -> Value {
 	let mut env = json!({
-		"auth": { "secret": "AUTH_SECRET" },
 		"db": {
 			"host": "DB_HOST",
 			"username": "DB_USERNAME",
 			"password": "DB_PASSWORD",
 			"name": "DB_NAME",
 		},
-		// Kept for pre-2.61 builds; post-2.61 reads TZ directly. Remove with the
-		// other legacy config keys once nothing older deploys from ops main.
-		"countryTimeZone": "TZ",
-		"localisation": { "timeZone": "TZ" },
 		"tupaiaApiClient": {
 			"auth": {
 				"username": "TUPAIA_API_USERNAME",
@@ -281,7 +276,11 @@ pub fn config_from_env(cfg: &Config) -> Value {
 	if cfg.has_legacy_report_roles() {
 		env["db"]["reportSchemas"] = postgres::legacy_report_schemas_env();
 	}
-	// From 2.62 the refresh secret is read from the environment directly.
+	if cfg.has_auth_and_time_zone_config() {
+		env["auth"] = json!({ "secret": "AUTH_SECRET" });
+		env["countryTimeZone"] = json!("TZ");
+		env["localisation"] = json!({ "timeZone": "TZ" });
+	}
 	if !cfg.has_refresh_token_secret_env() {
 		env["auth"]["refreshSecret"] = json!("AUTH_REFRESH_SECRET");
 	}
@@ -464,6 +463,20 @@ mod tests {
 			let (names, mapped) = secret_env_at(version);
 			assert_eq!(names, ["AUTH_REFRESH_TOKEN_SECRET"], "{version:?}");
 			assert_eq!(mapped, None, "{version:?}");
+		}
+	}
+
+	#[test]
+	fn config_from_env_maps_auth_secret_and_time_zone_below_2_62_only() {
+		for version in [Some("2.61.4"), None] {
+			let got = config_from_env(&crate::central::test_support::cfg_at(version));
+			assert_eq!(got["auth"]["secret"], "AUTH_SECRET", "{version:?}");
+			assert_eq!(got["countryTimeZone"], "TZ", "{version:?}");
+			assert_eq!(got["localisation"]["timeZone"], "TZ", "{version:?}");
+		}
+		let got = config_from_env(&crate::central::test_support::cfg_at(Some("2.62.0")));
+		for key in ["auth", "countryTimeZone", "localisation"] {
+			assert!(got.get(key).is_none(), "{key}");
 		}
 	}
 

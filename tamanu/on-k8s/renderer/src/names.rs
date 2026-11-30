@@ -62,9 +62,9 @@ pub fn db_rw_service(server: &str) -> String {
 pub const DB_APP_URI_KEY: &str = "uri";
 
 /// Secret: signing secrets for a server's auth tokens, under [`AUTH_SECRET_KEY`]
-/// and, for central only, [`AUTH_REFRESH_SECRET_KEY`]. The rendered config holds
-/// placeholders for these paths, and the server reads the environment instead.
-/// Created by the stub.
+/// and, for central only, [`AUTH_REFRESH_SECRET_KEY`]. The server reads them from
+/// the environment; below Tamanu 2.62 the rendered config also holds placeholders
+/// for their paths. Created by the stub.
 pub fn config_secrets(server: &str) -> String {
 	format!("config-secrets-{server}")
 }
