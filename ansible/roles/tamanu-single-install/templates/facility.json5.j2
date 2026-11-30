@@ -1,6 +1,8 @@
 {
+  {% if tamanu_version is match('v?[0-9]') and tamanu_version | regex_replace('^v', '') is version('2.62.0', '<') %}
   countryTimeZone: "{{ timezone }}",
   primaryTimeZone: "{{ timezone }}",
+  {% endif %}
   serverFacilityIds: {{ tamanu_facility_ids | to_json }},
   canonicalUrl: "https://{{ public_hostname }}",
   sync: {
@@ -14,7 +16,9 @@
     },
   },
   auth: {
+    {% if tamanu_version is match('v?[0-9]') and tamanu_version | regex_replace('^v', '') is version('2.62.0', '<') %}
     secret: "{{ lookup('ansible.builtin.password', '/dev/null', seed=ansible_facts['machine_id'] + salt + 'tamanuauth') }}",
+    {% endif %}
     useHardcodedPermissions: false,
   },
   survey: {

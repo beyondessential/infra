@@ -118,6 +118,9 @@ The file `/etc/tamanu/env` MUST contain the variables in the following table.
 | `TZ` | the host time zone |
 | `PROXY_TRUSTED` | `loopback,linklocal,uniquelocal` |
 | `DISK_PATH` | `/var/lib/postgresql`, on a central server |
+| `AUTH_SECRET` | the value the file already holds, or else the derived JWT secret, unless `production.json5` sets a different secret |
+| `AUTH_REFRESH_TOKEN_SECRET` | the value the file already holds, or else the derived refresh token secret, on a central server, unless `production.json5` sets a different secret |
+| `CANONICAL_HOST_NAME` | the value the file already holds, or else the central's canonical URL, on a central server, unless `production.json5` sets a different `canonicalHostName` |
 | `TAMANU_VERSION` | the Tamanu version |
 | `TAMANU_VERSION_DOMAIN` | the Tamanu version with every `.` replaced by `-` |
 | `TAMANU_FRONTEND_VERSION` | the frontend version |
