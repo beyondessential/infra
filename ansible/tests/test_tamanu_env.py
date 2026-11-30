@@ -11,7 +11,7 @@ ENV = Path(__file__).resolve().parent.parent / "roles/tamanu-single-common/templ
 CENTRAL = "https://central.example"
 
 
-def env(config=None, current=None):
+def env(config=None, current=None, server_type="central"):
     results = []
     for source, content in (("/etc/tamanu/current/production.json5", config), ("/etc/tamanu/env", current)):
         if content is not None:
@@ -21,7 +21,7 @@ def env(config=None, current=None):
         gather_facts=True,
         timezone="Pacific/Auckland",
         salt="pepper",
-        tamanu_server_type="central",
+        tamanu_server_type=server_type,
         tamanu_version="2.66.1",
         tamanu_frontend_version="2.66.1",
         tamanu_db_user="tamanu",
@@ -68,6 +68,9 @@ class TheAuthValues(unittest.TestCase):
             env(config, current),
             {"AUTH_SECRET": "kept", "AUTH_REFRESH_TOKEN_SECRET": "kept-refresh", "CANONICAL_HOST_NAME": "https://kept.example"},
         )
+
+    def test_a_facility_gets_only_the_auth_secret(self):
+        self.assertEqual(env(server_type="facility"), {"AUTH_SECRET": self.derived["AUTH_SECRET"]})
 
     def test_an_empty_value_in_env_is_not_kept(self):
         self.assertNotIn("AUTH_SECRET", env('{ auth: { secret: "a" } }', "AUTH_SECRET=\n"))
