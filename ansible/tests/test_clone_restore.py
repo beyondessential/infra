@@ -97,6 +97,7 @@ class TheFacilityIdentifiers(unittest.TestCase):
             public_hostname="facility.example",
             tamanu_central_canonical_url=self.CENTRAL,
             salt="pepper",
+            tamanu_version="2.66.1",
             tamanu_default_department="GenericClinic",
             tamanu_default_location="GenericClinic",
             tamanu_facility_ids=facility_ids(**variables),
