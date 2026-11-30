@@ -372,7 +372,7 @@ mod tests {
 	#[test]
 	fn randomstring_is_a_fixed_placeholder() {
 		let maps = render(
-			&cfg("basic", Some("2.66.0")),
+			&cfg("basic", Some("2.61.0")),
 			&fixtures(),
 			&json!({}),
 			&json!({}),
@@ -388,7 +388,7 @@ mod tests {
 			"{text}"
 		);
 		let again = render(
-			&cfg("basic", Some("2.66.0")),
+			&cfg("basic", Some("2.61.0")),
 			&fixtures(),
 			&json!({}),
 			&json!({}),

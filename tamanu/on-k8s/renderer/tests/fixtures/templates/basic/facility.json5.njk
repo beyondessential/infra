@@ -13,7 +13,9 @@
     },
   },
   auth: {
+    {%- if authAndTimeZoneInConfig %}
     secret: '{{ 40 | randomstring }}',
+    {%- endif %}
   },
   survey: {
     defaultCodes: {

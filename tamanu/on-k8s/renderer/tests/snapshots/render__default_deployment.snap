@@ -306,13 +306,10 @@ data:
     {
       canonicalHostName: 'https://central.main.cd.tamanu.app',
       auth: {
-        secret: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
-        refreshSecret: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
       },
       proxy: {
         trusted: ['loopback', '', ''],
       },
-      countryTimeZone: 'Pacific/Auckland',
     }
 kind: ConfigMap
 metadata:
@@ -326,7 +323,7 @@ metadata:
 apiVersion: v1
 data:
   custom-environment-variables.json: '{"crypto":{"keyFile":"CRYPTO_KEY_FILE","settingsPsk":"CRYPTO_SETTINGS_PSK"},"db":{"host":"DB_HOST","name":"DB_NAME","password":"DB_PASSWORD","username":"DB_USERNAME"},"errors":{"apiKey":"BUGSNAG_API_KEY"}}'
-  local.json5: "{\n  canonicalHostName: 'https://facility-1.main.cd.tamanu.app',\n  sync: {\n    \n    host: 'https://central.main.cd.tamanu.app',\n    email: 'admin@tamanu.io',\n    password: 'fixture-password',\n    syncApiConnection: {\n      host: 'http://facility-1-sync',\n      port: 80,\n    },\n  },\n  auth: {\n    secret: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',\n  },\n  survey: {\n    defaultCodes: {\n      location: 'First',\n    },\n  },\n  serverFacilityId: 'facility-1',\n  deviceId: 'facility-1',\n}"
+  local.json5: "{\n  canonicalHostName: 'https://facility-1.main.cd.tamanu.app',\n  sync: {\n    \n    host: 'https://central.main.cd.tamanu.app',\n    email: 'admin@tamanu.io',\n    password: 'fixture-password',\n    syncApiConnection: {\n      host: 'http://facility-1-sync',\n      port: 80,\n    },\n  },\n  auth: {\n  },\n  survey: {\n    defaultCodes: {\n      location: 'First',\n    },\n  },\n  serverFacilityId: 'facility-1',\n  deviceId: 'facility-1',\n}"
 kind: ConfigMap
 metadata:
   annotations:
@@ -339,7 +336,7 @@ metadata:
 apiVersion: v1
 data:
   custom-environment-variables.json: '{"crypto":{"keyFile":"CRYPTO_KEY_FILE","settingsPsk":"CRYPTO_SETTINGS_PSK"},"db":{"host":"DB_HOST","name":"DB_NAME","password":"DB_PASSWORD","username":"DB_USERNAME"},"errors":{"apiKey":"BUGSNAG_API_KEY"}}'
-  local.json5: "{\n  canonicalHostName: 'https://facility-2.main.cd.tamanu.app',\n  sync: {\n    \n    host: 'https://central.main.cd.tamanu.app',\n    email: 'admin@tamanu.io',\n    password: 'fixture-password',\n    syncApiConnection: {\n      host: 'http://facility-2-sync',\n      port: 80,\n    },\n  },\n  auth: {\n    secret: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',\n  },\n  survey: {\n    defaultCodes: {\n      location: 'Other',\n    },\n  },\n  serverFacilityId: 'facility-2',\n  deviceId: 'facility-2',\n}"
+  local.json5: "{\n  canonicalHostName: 'https://facility-2.main.cd.tamanu.app',\n  sync: {\n    \n    host: 'https://central.main.cd.tamanu.app',\n    email: 'admin@tamanu.io',\n    password: 'fixture-password',\n    syncApiConnection: {\n      host: 'http://facility-2-sync',\n      port: 80,\n    },\n  },\n  auth: {\n  },\n  survey: {\n    defaultCodes: {\n      location: 'Other',\n    },\n  },\n  serverFacilityId: 'facility-2',\n  deviceId: 'facility-2',\n}"
 kind: ConfigMap
 metadata:
   annotations:
