@@ -78,36 +78,21 @@ class TheAuthValues(unittest.TestCase):
 
 
 class TheS3Keys(unittest.TestCase):
-    CONFIG = '{\n  s3: {\n    accessKeyId: "AKIAEXAMPLE",\n    "secretAccessKey": "abc/def+ghi",\n  },\n}'
+    KEYS = {"AWS_ACCESS_KEY_ID": "AKIAEXAMPLE", "AWS_SECRET_ACCESS_KEY": "abc/def+ghi"}
 
     def s3(self, config=None, current=None, server_type="central"):
         return {k: v for k, v in env(config, current, server_type).items() if k.startswith("AWS_")}
 
-    def test_config_keys_are_copied(self):
-        self.assertEqual(
-            self.s3(self.CONFIG), {"AWS_ACCESS_KEY_ID": "AKIAEXAMPLE", "AWS_SECRET_ACCESS_KEY": "abc/def+ghi"}
-        )
+    def test_keys_in_env_are_kept(self):
+        current = "".join(f"{k}={v}\n" for k, v in self.KEYS.items())
+        self.assertEqual(self.s3(None, current), self.KEYS)
 
-    def test_keys_stay_once_config_drops_them(self):
-        current = "AWS_ACCESS_KEY_ID=AKIAEXAMPLE\nAWS_SECRET_ACCESS_KEY=abc/def+ghi\n"
-        self.assertEqual(self.s3("{}", current), self.s3(self.CONFIG))
+    def test_config_keys_are_not_copied(self):
+        self.assertEqual(self.s3('{ s3: { accessKeyId: "x", secretAccessKey: "y" } }'), {})
 
-    def test_config_wins_over_env(self):
-        current = "AWS_ACCESS_KEY_ID=old\nAWS_SECRET_ACCESS_KEY=old\n"
-        self.assertEqual(self.s3(self.CONFIG, current), self.s3(self.CONFIG))
-
-    def test_only_the_s3_block_counts(self):
-        config = (
-            '{\n  backups: { accessKeyId: "other", secretAccessKey: "other" },\n'
-            '  s3: { ips: { bucketName: "b" }, accessKeyId: "AKIAEXAMPLE", secretAccessKey: "abc/def+ghi" },\n}'
-        )
-        self.assertEqual(self.s3(config), self.s3(self.CONFIG))
-        self.assertEqual(self.s3('{ s3: { ips: { accessKeyId: "nested" } } }'), {})
-
-    def test_none_without_keys_or_on_a_facility(self):
-        self.assertEqual(self.s3(), {})
-        self.assertEqual(self.s3('{\n  // s3: { accessKeyId: "x" },\n}'), {})
-        self.assertEqual(self.s3(self.CONFIG, server_type="facility"), {})
+    def test_a_facility_gets_none(self):
+        current = "".join(f"{k}={v}\n" for k, v in self.KEYS.items())
+        self.assertEqual(self.s3(None, current, server_type="facility"), {})
 
 
 if __name__ == "__main__":

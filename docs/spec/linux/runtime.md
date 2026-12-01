@@ -121,7 +121,7 @@ The file `/etc/tamanu/env` MUST contain the variables in the following table.
 | `AUTH_SECRET` | the value the file already holds, or else the derived JWT secret, unless `production.json5` sets a different secret |
 | `AUTH_REFRESH_TOKEN_SECRET` | the value the file already holds, or else the derived refresh token secret, on a central server, unless `production.json5` sets a different secret |
 | `CANONICAL_HOST_NAME` | the value the file already holds, or else the central's canonical URL, on a central server, unless `production.json5` sets a different `canonicalHostName` |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `s3.accessKeyId` and `s3.secretAccessKey` from `production.json5`, or else the value the file already holds, on a central server, and absent when neither has one |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | the value the file already holds, on a central server, and absent otherwise |
 | `TAMANU_VERSION` | the Tamanu version |
 | `TAMANU_VERSION_DOMAIN` | the Tamanu version with every `.` replaced by `-` |
 | `TAMANU_FRONTEND_VERSION` | the frontend version |
