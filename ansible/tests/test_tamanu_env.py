@@ -96,6 +96,14 @@ class TheS3Keys(unittest.TestCase):
         current = "AWS_ACCESS_KEY_ID=old\nAWS_SECRET_ACCESS_KEY=old\n"
         self.assertEqual(self.s3(self.CONFIG, current), self.s3(self.CONFIG))
 
+    def test_only_the_s3_block_counts(self):
+        config = (
+            '{\n  backups: { accessKeyId: "other", secretAccessKey: "other" },\n'
+            '  s3: { ips: { bucketName: "b" }, accessKeyId: "AKIAEXAMPLE", secretAccessKey: "abc/def+ghi" },\n}'
+        )
+        self.assertEqual(self.s3(config), self.s3(self.CONFIG))
+        self.assertEqual(self.s3('{ s3: { ips: { accessKeyId: "nested" } } }'), {})
+
     def test_none_without_keys_or_on_a_facility(self):
         self.assertEqual(self.s3(), {})
         self.assertEqual(self.s3('{\n  // s3: { accessKeyId: "x" },\n}'), {})
