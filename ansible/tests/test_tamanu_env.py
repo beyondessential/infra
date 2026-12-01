@@ -29,7 +29,7 @@ def env(config=None, current=None, server_type="central"):
         tamanu_central_canonical_url=CENTRAL,
         tamanu_env_contents={"results": results},
     )
-    return dict(re.findall(r"^(AUTH_\w+|CANONICAL_HOST_NAME)=(.*)$", rendered, re.MULTILINE))
+    return dict(re.findall(r"^(AUTH_\w+|CANONICAL_HOST_NAME|AWS_\w+)=(.*)$", rendered, re.MULTILINE))
 
 
 class TheAuthValues(unittest.TestCase):
@@ -75,6 +75,31 @@ class TheAuthValues(unittest.TestCase):
     def test_an_empty_value_in_env_is_not_kept(self):
         self.assertNotIn("AUTH_SECRET", env('{ auth: { secret: "a" } }', "AUTH_SECRET=\n"))
         self.assertEqual(env(None, "AUTH_SECRET=\n")["AUTH_SECRET"], self.derived["AUTH_SECRET"])
+
+
+class TheS3Keys(unittest.TestCase):
+    CONFIG = '{\n  s3: {\n    accessKeyId: "AKIAEXAMPLE",\n    "secretAccessKey": "abc/def+ghi",\n  },\n}'
+
+    def s3(self, config=None, current=None, server_type="central"):
+        return {k: v for k, v in env(config, current, server_type).items() if k.startswith("AWS_")}
+
+    def test_config_keys_are_copied(self):
+        self.assertEqual(
+            self.s3(self.CONFIG), {"AWS_ACCESS_KEY_ID": "AKIAEXAMPLE", "AWS_SECRET_ACCESS_KEY": "abc/def+ghi"}
+        )
+
+    def test_keys_stay_once_config_drops_them(self):
+        current = "AWS_ACCESS_KEY_ID=AKIAEXAMPLE\nAWS_SECRET_ACCESS_KEY=abc/def+ghi\n"
+        self.assertEqual(self.s3("{}", current), self.s3(self.CONFIG))
+
+    def test_config_wins_over_env(self):
+        current = "AWS_ACCESS_KEY_ID=old\nAWS_SECRET_ACCESS_KEY=old\n"
+        self.assertEqual(self.s3(self.CONFIG, current), self.s3(self.CONFIG))
+
+    def test_none_without_keys_or_on_a_facility(self):
+        self.assertEqual(self.s3(), {})
+        self.assertEqual(self.s3('{\n  // s3: { accessKeyId: "x" },\n}'), {})
+        self.assertEqual(self.s3(self.CONFIG, server_type="facility"), {})
 
 
 if __name__ == "__main__":

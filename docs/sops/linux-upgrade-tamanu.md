@@ -37,7 +37,7 @@ For a frontend-only change use `tamanu-frontend-upgrade.yml`, which leaves the b
 
 The final `bestool tamanu start` is idempotent and also recovers services left stopped by an earlier partial run, so running the upgrade again is the first step. **[dev-OTS]**
 A migration that fails again is a Tamanu fault: stop and escalate with the migration output ([escalation](../runbooks/linux-tamanu-service-down.md#6-escalate)).
-Do not edit `/etc/tamanu/env`: the next run rewrites it, except `AUTH_SECRET`, `AUTH_REFRESH_TOKEN_SECRET` and `CANONICAL_HOST_NAME`, which it keeps.
+Do not edit `/etc/tamanu/env`: the next run rewrites it, except `AUTH_SECRET`, `AUTH_REFRESH_TOKEN_SECRET`, `CANONICAL_HOST_NAME` and the `AWS_*` S3 keys, which it keeps.
 
 ## Rolling back
 
