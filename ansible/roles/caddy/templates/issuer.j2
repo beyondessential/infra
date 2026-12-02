@@ -9,6 +9,12 @@ cert_issuer acme {
   dns route53 {
     max_retries 10
   }
+  # Check DNS-01 propagation against public resolvers: on-prem boxes' local
+  # resolver (127.0.0.53 -> site DNS) often can't reach the Route53
+  # authoritative nameservers, which made renewals time out.
+  resolvers 1.1.1.1 8.8.8.8
+  propagation_delay 30s
+  propagation_timeout 5m
 }
 {% else %}
 cert_issuer acme
