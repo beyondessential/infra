@@ -55,6 +55,8 @@ Caddy MUST use ZeroSSL as an additional issuer, with the key in the inventory va
 
 The ACME issuer MUST prove control of names by DNS-01 through Route 53, retrying a failed challenge, where the inventory variable `tamanu_caddy_tls_dns_iam` is set.
 
+The key of a certificate that Caddy obtains from an issuer MUST be an ECDSA key on the [P-384](https://csrc.nist.gov/pubs/sp/800/186/final) curve.
+
 ## DNS-01 credentials
 
 Caddy MUST read Route 53 credentials from the profile `default` of the shared credentials file `/var/lib/caddy/.aws/credentials`.

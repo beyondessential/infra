@@ -39,6 +39,8 @@ The Gateway MUST terminate TLS and forward requests to backend services as plain
 
 A TLS certificate MUST be provisioned by cert-manager, using the `letsencrypt` [ClusterIssuer](https://cert-manager.io/docs/) and the [DNS-01](https://www.rfc-editor.org/rfc/rfc8555#section-8.4) challenge resolved through Route 53.
 
+The key of a certificate from the `letsencrypt` ClusterIssuer MUST be an ECDSA key on the [P-384](https://csrc.nist.gov/pubs/sp/800/186/final) curve.
+
 The permission cert-manager holds to change records MUST be limited to the zones that external-dns manages, as [DNS](#dns) lists them.
 
 cert-manager MUST hold no Route 53 permission beyond changing records in those zones, reading the status of its own changes, and listing hosted zones by name.
