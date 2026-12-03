@@ -56,7 +56,7 @@ export class ValidCertificate extends ComponentResource {
         domainName: output(domainNames).apply(([name]) => name),
         subjectAlternativeNames: domainNames,
         validationMethod: 'DNS',
-        keyAlgorithm: keyAlgorithm ?? 'EC_prime256v1',
+        keyAlgorithm: keyAlgorithm ?? 'EC_secp384r1',
         tags,
       },
       { provider, parent: this },

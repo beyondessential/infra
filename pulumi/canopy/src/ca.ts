@@ -27,7 +27,7 @@ export const caRootCert = new k8s.apiextensions.CustomResource('ca-root-certific
     secretName: 'ca-root',
     privateKey: {
       algorithm: 'ECDSA',
-      size: 256,
+      size: 384,
     },
     issuerRef: {
       name: caRootIssuer.metadata.name,

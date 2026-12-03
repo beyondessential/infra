@@ -21,6 +21,7 @@ import {
 
 import { GATEWAY_CLASS_ENVOY, TAILNET_DOMAIN, TAILNET_ID } from '../../constants/internal.ts';
 import { Gateway } from '../../common/k8s/gateway/Gateway.ts';
+import { letsencryptCertificate } from '../../common/k8s/annotations.ts';
 import { HTTPRoute } from '../../common/k8s/gateway/HTTPRoute.ts';
 import { BackendTrafficPolicy } from '../../common/k8s/gateway/BackendTrafficPolicy.ts';
 import { API_GROUP as GATEWAY_API_GROUP } from '../../common/k8s/gateway/consts/API.ts';
@@ -70,8 +71,7 @@ const gateway = Gateway('http', {
   metadata: {
     namespace,
     annotations: {
-      'cert-manager.io/cluster-issuer': 'letsencrypt',
-      'cert-manager.io/private-key-algorithm': 'ECDSA',
+      ...letsencryptCertificate(),
       'pulumi.com/patchForce': 'true',
     },
   },
@@ -311,8 +311,7 @@ if (nginxIngressEnabled) {
         namespace,
         name: 'meta',
         annotations: {
-          'cert-manager.io/cluster-issuer': 'letsencrypt',
-          'cert-manager.io/private-key-algorithm': 'ECDSA',
+          ...letsencryptCertificate(),
           'nginx.ingress.kubernetes.io/auth-tls-secret': interpolate`${caRootCert.metadata.namespace}/${caRootCert.metadata.name}`,
           'nginx.ingress.kubernetes.io/auth-tls-verify-client': 'optional_no_ca',
           'nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream': 'true',
