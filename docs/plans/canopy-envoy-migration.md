@@ -32,6 +32,29 @@ with `BINDGEN_EXTRA_CLANG_ARGS_aarch64_unknown_linux_musl="--target=aarch64-linu
 aarch64-unknown-linux-musl -p bestool` (sha256 `fa6441b4…d2fdba`); the plain cross build
 fails to link.
 
+Verified 2026-12-04:
+```
+Dec 04 11:25:05 facility.tamanu-tuvalu.org systemd[1]: Starting bestool-alertd.service - Tamanu alert daemon...
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: starting alertd daemon
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  WARN bestool_canopy::reqwest_transport: TEST BUILD: canopy mTLS via Envoy, tailscale disabled base_url=https://gw.meta.tamanu.app/
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: canopy client ready via mTLS
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="backup" endpoint="run" path=/tasks/backup/run
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="backup" endpoint="running" path=/tasks/backup/running
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="backup" endpoint="hold" path=/tasks/backup/hold
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="doctor" endpoint="latest" path=/tasks/doctor/latest
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="doctor" endpoint="recompute" path=/tasks/doctor/recompute
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: HTTP server listening on http://[::1]:8271
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: HTTP server listening on http://127.0.0.1:8271
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: registering background task name="backup" interval=3600s
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: registering background task name="backup-capabilities" interval=3600s
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: registering background task name="doctor" interval=60s
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: daemon started successfully
+Dec 04 11:25:06 facility.tamanu-tuvalu.org systemd[1]: Started bestool-alertd.service - Tamanu alert daemon.
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::actions::alertd::backup: registering backup capabilities reason="startup"
+Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::actions::alertd::backup: registered backup capabilities with canopy types=["caddy-config", "postgres-config", "tamanu-config", "tamanu-postgres", "tamanu-secrets"]
+```
+and verified that canopy still receives data.
+
 The `shadow` and `drain` stages are in the repo, not yet applied. Previews of each stage
 were clean.
 
