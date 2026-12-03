@@ -37,11 +37,11 @@ The Cluster resource ignores that key, so it never upgrades AWS; the step at the
 
 The add-ons are EKS-managed, not Karpenter-managed: `vpc-cni`, `kube-proxy`, `coredns`, `aws-ebs-csi-driver`, `snapshot-controller`, `eks-node-monitoring-agent`, and `aws-efs-csi-driver` and `aws-mountpoint-s3-csi-driver` where enabled.
 
-1. Take a backup of the cluster. The AWS Backup plan covers the EKS cluster resource (vault `bes-k8s-<cluster>-eks`) and takes about an hour. **[dev-OTS]**
+1. Take a backup of the cluster. The AWS Backup plan covers the EKS cluster resource (vault `bes-k8s-<cluster>-eks`). The recovery point of type `EKS` completes within minutes; the volume snapshots it starts keep running after it. **[dev-OTS]**
 2. Upgrade each add-on to the latest version compatible with the current Kubernetes version. **[dev-OTS]**
    1. Find the compatibility table or requirement for the add-on.
    2. Record the back version of the existing add-on (the `eksbuild` suffix, for example `v1.19.3-eksbuild.1`).
-   3. Choose the latest front version that has a matching back version: from `v1.19.3-eksbuild.1` you can go to `v1.xx.y-eksbuild.1`, not `-eksbuild.2`.
+   3. Choose the latest front version that has a matching back version: from `v1.19.3-eksbuild.1` you can go to `v1.xx.y-eksbuild.1`, not `-eksbuild.2`. When the newest front version for the new Kubernetes version only exists with a higher suffix, keep the current version if it is still listed as compatible. A major front version (for example `v3` to `v4`) is a separate decision: read its changelog first.
    4. Wait until the upgrade finishes. The console does not refresh itself; reload it.
 3. Upgrade the cluster version. **[dev-OTS]**
 4. Upgrade the add-ons again, to the latest compatible with the new Kubernetes version. **[dev-OTS]**
@@ -57,6 +57,11 @@ Karpenter sees the drift (minutes to an hour, by its reconcile interval) and rep
 - PodDisruptionBudgets;
 - the spot interruption flow.
 
+Two things hold nodes back for a while, and neither is a fault:
+
+- A pod with a PodDisruptionBudget that allows no disruption, typically a single-replica API pod in a short-lived namespace, blocks the drain of its node. `DisruptionBlocked` events name the budget.
+- The Karpenter controller pods carry `karpenter.sh/do-not-disrupt` ([pools](../reference/k8s-node-pools.md#node-pools)), so drift never replaces the `system` nodes they run on. Those nodes still leave when they reach `expireAfter`, after which Karpenter evicts their pods once the 30 minute `terminationGracePeriod` ends.
+
 Nothing to do; to watch. **[diagnose]**
 
 ```
@@ -66,6 +71,7 @@ kubectl -n kube-system logs -l app.kubernetes.io/name=karpenter --tail=100 | rg 
 ```
 
 To speed it up, drain individual nodes with `kubectl drain <node>`; Karpenter provisions a replacement on the new AMI at once. **[dev-OTS]**
+To replace a `system` node that holds a Karpenter pod without waiting for expiry, drain the nodes one at a time and wait for the evicted pod to be Ready on another node before the next. `kubectl drain` ignores `do-not-disrupt`. **[dev-OTS]**
 Do not drain a `db-critical` or `db-replica` node this way without a developer: draining taints it `karpenter.sh/disrupted`, which CloudNativePG answers with a switchover before the primary is evicted.
 
 ## 4. Finalise in Pulumi
