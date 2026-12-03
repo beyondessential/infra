@@ -45,6 +45,7 @@ How it rolls and what it respects is in that SOP section.
 | Only `db-critical` nodes remain on the old AMI | Replacement happens only between 14:00 and 16:00 UTC. | Wait for the window. |
 | Only `db-replica` nodes remain | Replica pods carry `karpenter.sh/do-not-disrupt` and are replaced on each restore cycle, so only empty nodes are reclaimed. | Wait for the cycle, or ask a developer. |
 | A pod blocks a drain | Its PodDisruptionBudget allows no disruption. | Find the PodDisruptionBudget (`kubectl get pdb -A`) **[diagnose]**; ask the owner before touching it. |
+| Only `system` nodes remain on the old AMI, and `DisruptionBlocked` names `karpenter.sh/do-not-disrupt` on a Karpenter pod | The controller pods pin their own nodes against drift; the nodes leave at `expireAfter`. | Wait, or drain them one at a time as in the [SOP](../sops/update-k8s-cluster.md#3-nodes-roll-by-themselves). **[dev-OTS]** |
 
 ## 5. Resolve
 
