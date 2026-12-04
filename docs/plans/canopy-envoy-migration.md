@@ -22,11 +22,11 @@ trusting XFCC, and its routes strip `mtls-certificate` and `ssl-client-cert`. Ve
 unenrolled self-signed certificate presented in the handshake gets
 `auth-certificate-not-found`, so it reaches the backend via XFCC.
 
-**Pending: verification with an enrolled device.** A test bestool build for aarch64 Linux
+**Verified with an enrolled device (2026-12-04).** A test bestool build for aarch64 Linux
 (static musl, no `iti` feature) talks to canopy via `gw.meta.tamanu.app` with the
 tailscale path disabled, and logs `TEST BUILD: canopy mTLS via Envoy, tailscale disabled`
 at startup. It is a local jj change `rylrywxm` ("DO NOT MERGE: test build…") in
-`~/code/work/bestool`, not pushed; abandon it once the test is done. The binary was built
+`~/code/work/bestool`, not pushed; abandon it now that the test is done. The binary was built
 with `BINDGEN_EXTRA_CLANG_ARGS_aarch64_unknown_linux_musl="--target=aarch64-linux-gnu
 --sysroot=/usr/aarch64-linux-gnu" cargo zigbuild --release --target
 aarch64-unknown-linux-musl -p bestool` (sha256 `fa6441b4…d2fdba`); the plain cross build
@@ -34,28 +34,36 @@ fails to link.
 
 Verified 2026-12-04:
 ```
-Dec 04 11:25:05 facility.tamanu-tuvalu.org systemd[1]: Starting bestool-alertd.service - Tamanu alert daemon...
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: starting alertd daemon
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  WARN bestool_canopy::reqwest_transport: TEST BUILD: canopy mTLS via Envoy, tailscale disabled base_url=https://gw.meta.tamanu.app/
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: canopy client ready via mTLS
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="backup" endpoint="run" path=/tasks/backup/run
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="backup" endpoint="running" path=/tasks/backup/running
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="backup" endpoint="hold" path=/tasks/backup/hold
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="doctor" endpoint="latest" path=/tasks/doctor/latest
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="doctor" endpoint="recompute" path=/tasks/doctor/recompute
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: HTTP server listening on http://[::1]:8271
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::http_server: HTTP server listening on http://127.0.0.1:8271
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: registering background task name="backup" interval=3600s
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: registering background task name="backup-capabilities" interval=3600s
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: registering background task name="doctor" interval=60s
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::alertd::daemon: daemon started successfully
-Dec 04 11:25:06 facility.tamanu-tuvalu.org systemd[1]: Started bestool-alertd.service - Tamanu alert daemon.
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::actions::alertd::backup: registering backup capabilities reason="startup"
-Dec 04 11:25:06 facility.tamanu-tuvalu.org bestool-alertd[1485733]:  INFO bestool::actions::alertd::backup: registered backup capabilities with canopy types=["caddy-config", "postgres-config", "tamanu-config", "tamanu-postgres", "tamanu-secrets"]
+Dec 04 11:25:05 enrolled-host systemd[1]: Starting bestool-alertd.service - Tamanu alert daemon...
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::daemon: starting alertd daemon
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  WARN bestool_canopy::reqwest_transport: TEST BUILD: canopy mTLS via Envoy, tailscale disabled base_url=https://gw.meta.tamanu.app/
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::daemon: canopy client ready via mTLS
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="backup" endpoint="run" path=/tasks/backup/run
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="backup" endpoint="running" path=/tasks/backup/running
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="backup" endpoint="hold" path=/tasks/backup/hold
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="doctor" endpoint="latest" path=/tasks/doctor/latest
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::http_server: mounting task endpoint task="doctor" endpoint="recompute" path=/tasks/doctor/recompute
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::http_server: HTTP server listening on http://[::1]:8271
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::http_server: HTTP server listening on http://127.0.0.1:8271
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::daemon: registering background task name="backup" interval=3600s
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::daemon: registering background task name="backup-capabilities" interval=3600s
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::daemon: registering background task name="doctor" interval=60s
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::alertd::daemon: daemon started successfully
+Dec 04 11:25:06 enrolled-host systemd[1]: Started bestool-alertd.service - Tamanu alert daemon.
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::actions::alertd::backup: registering backup capabilities reason="startup"
+Dec 04 11:25:06 enrolled-host bestool-alertd[1485733]:  INFO bestool::actions::alertd::backup: registered backup capabilities with canopy types=["caddy-config", "postgres-config", "tamanu-config", "tamanu-postgres", "tamanu-secrets"]
 ```
 and verified that canopy still receives data.
 
-The `shadow` and `drain` stages are in the repo, not yet applied. Previews of each stage
+The `shadow` stage is applied (2026-12-04): the Gateway has `-primary` listeners for the
+bare domains, `gateway-tls` covers all four names, and the bare-domain HTTPRoute carries
+the external-dns ignore annotation, so DNS still points at nginx. With `--resolve` at the
+Envoy NLB, `meta.tamanu.app` and `meta.tamanu.io` return 200 with a valid certificate. All
+four listeners report `OverlappingTLSConfig=True`, expected because they share one
+certificate. Probed on `GET /backup-target` via `--resolve` on both bare names: forged
+`mtls-certificate`, `ssl-client-cert` and `x-forwarded-client-cert` headers all get
+`auth-missing-certificate`, and an unenrolled self-signed certificate in the handshake
+gets `auth-certificate-not-found`. The `drain` stage is in the repo, not yet applied. Previews of each stage
 were clean.
 
 Client IP: nginx believed client-supplied `X-Forwarded-For` because of an out-of-band
@@ -72,6 +80,25 @@ client can send itself (confirmed by probe), and the certificate's signature is 
 checked. Closing it on the nginx side needs a canopy change; moving traffic to Envoy,
 which strips the header, closes it too.
 
+The TCP 80 redirect is applied and verified (2026-12-04). The load balancer controller
+had been failing every `SetSubnets` on the Envoy NLB with `InvalidSubnet: Not enough IP
+space`: zone 2a's `core-network-nat-a` is a /28 with 7 free addresses and ELB wants 8. Its
+four interfaces were the NAT gateway, an ingress node, the Envoy NLB and the nginx NLB.
+Pinning the nginx NLB to `core-network-nat-b` and `core-network-nat-c`
+(`pulumi/k8s-essentials/ingress.ts`) freed the nginx address, leaving exactly 8 free, and
+the controller then reconciled the Envoy NLB. HTTP on port 80 now returns a 301 to the same
+URL over HTTPS for all four names on both NLB addresses, an unknown host gets 404, and
+HTTPS on `/backup-target` still returns 401 without a certificate. Eight free is the ELB
+minimum, so a new interface in that subnet would block the next Envoy NLB change. The pin
+goes when ingress-nginx is retired.
+
+Open: the Envoy Service exposes `443/TCP` and `80/TCP` and no `443/UDP`, so HTTP/3 is not
+reachable, although all 90 Gateways on the main cluster carry a ClientTrafficPolicy with
+`http3: {}`. When the UDP port went missing is not known: it was already absent before
+the TCP 80 change, and EG was upgraded to v1.8.3 in step 2. Work out why Envoy Gateway
+does not add it (and whether the NLB ever carried a UDP listener) before relying on HTTP/3
+at `primary`.
+
 Operational notes for the next applies:
 
 - Local `Pulumi.prod.yaml` for `canopy` has a stale `imageTag` (`sha-059accb`); the
@@ -80,7 +107,8 @@ Operational notes for the next applies:
   context selected (`kubectl config view --raw > kc; KUBECONFIG=kc kubectl config
   use-context main`).
 
-Next: the enrolled-device test, then step 4.
+Next: `drain`, optionally after an enrolled device is pointed at the bare names via
+`--resolve`.
 
 ## Context
 
@@ -214,11 +242,20 @@ The nginx NLB handles port 80 today, which is why the gap is invisible until the
 
 To close it before `drain` or `primary`:
 
-- add TCP 80 to the Envoy service and NLB, and a target group for it;
-- add the redirect listener to the Gateway and confirm it answers on the `gw.` aliases;
+- add an HTTP listener on port 80 for each hostname to the canopy Gateway, with a
+  `RequestRedirect` HTTPRoute (301 to HTTPS) attached to them by listener name, following
+  the same external-dns annotation as the HTTPS route of those hostnames. The HTTPS routes
+  attach by listener name too, so they cannot bind to port 80. Applied.
+  Envoy Gateway adds port 80 to the shared Service from the listener and the AWS load
+  balancer controller adds the NLB listener and target group, so `envoyGateway.ts` needed
+  no change, once the zone 2a subnet had room (see Status);
+- confirm the redirect answers on the `gw.` aliases and, with `--resolve` at the Envoy NLB,
+  on the bare names. Done;
 - check HTTP requests to a migrated hostname get a redirect to HTTPS, not a connection failure.
 
-The ingress spec states the end state, so it stays as is.
+The ingress spec states the end state, except that its load balancing requirement now names
+TCP 80. The pollen and dhis2 Gateways also have no port 80 listener, so they are not yet compliant
+with the Gateway requirement either.
 
 ## Implementation
 
@@ -337,8 +374,8 @@ other workloads.
 3. Parity work on the staging path. Done.
 3a. Second public-server Deployment with `CANOPY_DEVICE_AUTH_CERT_HEADER=xfcc` behind the
    HTTPRoute, and a `RequestHeaderModifier` removing `mtls-certificate` and
-   `ssl-client-cert`. Then verify client-certificate auth over `gw.`. Applied; enrolled-device
-   verification pending.
+   `ssl-client-cert`. Then verify client-certificate auth over `gw.`. Applied and verified with an
+   enrolled device (2026-12-04).
 4. `shadow`, then verify the real hostnames on Envoy via `--resolve`.
 5. `drain`; wait out several TTLs and nginx traffic.
 6. `primary`.
