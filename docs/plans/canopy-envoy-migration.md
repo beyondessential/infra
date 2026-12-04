@@ -63,8 +63,21 @@ four listeners report `OverlappingTLSConfig=True`, expected because they share o
 certificate. Probed on `GET /backup-target` via `--resolve` on both bare names: forged
 `mtls-certificate`, `ssl-client-cert` and `x-forwarded-client-cert` headers all get
 `auth-missing-certificate`, and an unenrolled self-signed certificate in the handshake
-gets `auth-certificate-not-found`. The `drain` stage is in the repo, not yet applied. Previews of each stage
-were clean.
+gets `auth-certificate-not-found`. An enrolled device then reached the bare names on
+Envoy through an `/etc/hosts` override with its tailscale identity detached, and
+Envoy's access log showed its requests (it appears as the NLB's address, since it
+connected over IPv4).
+
+The `drain` stage is applied (2026-12-04): the Ingress carries the external-dns ignore
+annotation, the bare-domain routes do not, and the authoritative records for both names
+return the Envoy NLB's addresses. nginx served about 140 meta requests per minute before
+the change. About a third of that stayed on nginx afterwards: a dozen fleet `bestool-canopy`
+clients holding long-lived HTTP/2 connections, which only re-resolve DNS when a connection
+closes. Rolling the nginx controller closed them, and nginx's meta traffic was zero for
+the next nine minutes, with Envoy at about 76 `bestool-canopy` requests per minute and no
+5xx on the bare names. Tamanu servers `POST /servers` to meta and get 405 on both paths;
+that predates the move. Before `primary`, check again that nginx's meta traffic is still
+zero, since a client with a stale resolver could still be reaching it.
 
 Client IP: nginx believed client-supplied `X-Forwarded-For` because of an out-of-band
 `use-forwarded-headers: true` on its ConfigMap; `k8s-essentials` now sets it `false`, so
@@ -107,8 +120,8 @@ Operational notes for the next applies:
   context selected (`kubectl config view --raw > kc; KUBECONFIG=kc kubectl config
   use-context main`).
 
-Next: `drain`, optionally after an enrolled device is pointed at the bare names via
-`--resolve`.
+Next: hold `drain` over the weekend and pick up on Monday: confirm nginx's meta traffic
+is still zero, then `primary`.
 
 ## Context
 
