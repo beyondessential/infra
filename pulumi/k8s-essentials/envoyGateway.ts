@@ -2,7 +2,7 @@ import * as k8s from '@pulumi/kubernetes';
 import { EG_API_GROUP } from '../common/k8s/gateway/consts/API.ts';
 import { CAN_RUN_ON_SPOT } from '../common/k8s/tolerations.ts';
 import { RUN_ON_SPOT, purposeAffinity } from '../common/k8s/affinities.ts';
-import { clusterName } from '../common/k8s/coreRef.ts';
+import { cfg, clusterName } from '../common/k8s/coreRef.ts';
 import { ENVOY_GATEWAY_VERSION, GATEWAY_API_VERSION } from './versions.ts';
 import { GATEWAY_CLASS_ENVOY } from '../constants/internal.ts';
 import { failIfGatewayApiTooOld } from './gatewayApiVersion.ts';
@@ -169,6 +169,20 @@ export const release = new k8s.helm.v3.Release(
   { deleteBeforeReplace: true, dependsOn: [crds] },
 );
 
+// Envoy Gateway builds the shared Service from one listener per port: the first
+// listener on port 443 across every merged Gateway, oldest Gateway first. It adds
+// the UDP port for HTTP/3 only if that listener has HTTP/3. A Gateway that requests
+// client certificates cannot (Envoy does not validate them over QUIC), and when it
+// is the oldest, the Service has no UDP port although Envoy listens for QUIC on
+// 10443. Setting `envoyServiceHttp3Patch` writes the Service's ports out in full.
+// The list must therefore name every listener port of the cluster's Gateways.
+const envoyServiceHttp3Patch = cfg.getBoolean('envoyServiceHttp3Patch') ?? false;
+const envoyServicePorts = [
+  { name: 'https-443', protocol: 'TCP', port: 443, targetPort: 10443 },
+  { name: 'http-80', protocol: 'TCP', port: 80, targetPort: 10080 },
+  { name: 'https-443-h3', protocol: 'UDP', port: 443, targetPort: 10443 },
+];
+
 export const envoyProxy = new k8s.apiextensions.CustomResource(
   'envoy-proxy',
   {
@@ -261,11 +275,15 @@ export const envoyProxy = new k8s.apiextensions.CustomResource(
             },
             externalTrafficPolicy: 'Cluster',
             patch: {
-              type: 'StrategicMerge',
+              // Replaces `ports` wholesale when set, hence a JSON merge: a strategic
+              // merge keys a Service's ports on the number alone, so UDP 443 would
+              // overwrite TCP 443.
+              type: 'JSONMerge',
               value: {
                 spec: {
                   ipFamilyPolicy: 'SingleStack',
                   ipFamilies: ['IPv6'],
+                  ...(envoyServiceHttp3Patch ? { ports: envoyServicePorts } : {}),
                 },
               },
             },
@@ -281,8 +299,9 @@ export const envoyProxy = new k8s.apiextensions.CustomResource(
 //
 // With mergeGateways=true, all gateways share a single Envoy deployment and
 // Service. Envoy Gateway only adds the UDP port (needed for QUIC/HTTP3) to the
-// Service when ALL merged gateways consistently have http3 enabled. A single
-// ClientTrafficPolicy without http3 silently breaks HTTP/3 for every gateway.
+// Service when the first listener on port 443 has http3 enabled (see
+// `envoyServiceHttp3Patch` above). A ClientTrafficPolicy without http3 on a
+// Gateway that comes first would silently break HTTP/3 for every gateway.
 //
 // This ValidatingAdmissionPolicy (CEL, GA since k8s 1.28) rejects any
 // ClientTrafficPolicy that is missing spec.http3 at create/update time, turning
@@ -310,9 +329,9 @@ const http3Policy = new k8s.apiextensions.CustomResource('envoy-gateway-require-
       {
         expression: 'has(object.spec.http3)',
         message:
-          'ClientTrafficPolicy must set spec.http3 — all merged gateways must enable HTTP/3 ' +
-          'consistently, otherwise Envoy Gateway will not add a UDP port to the shared Service ' +
-          'and HTTP/3 will silently break for every gateway in the cluster.',
+          'ClientTrafficPolicy must set spec.http3 — Envoy Gateway only adds a UDP port to the ' +
+          'shared Service when the first listener on port 443 has HTTP/3, and without the ' +
+          'port HTTP/3 silently breaks for every gateway in the cluster.',
       },
       {
         // spec: K8SING#envoy-proxy
