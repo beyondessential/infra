@@ -1,6 +1,14 @@
 # Canopy: nginx Ingress to Envoy Gateway
 
-## Status (2026-10-16)
+## Status (2026-12-04)
+
+`primary` is applied and ingress-nginx is retired: the Helm release, its NLB, `ca.ts`, the
+nginx-side public-server, the `envoyStage` config and the `--source=ingress` argument are gone.
+The tamanu-meta public API is served by Envoy Gateway only. What remains is the missing
+UDP 443 port on the Envoy Service (see Open, above). The sections below record how the move
+was done, including `envoyStage`, which no longer exists in the code.
+
+## Status (2026-10-16, historical)
 
 Steps 1–3 of the sequencing are in the repo and applied:
 
@@ -63,12 +71,25 @@ four listeners report `OverlappingTLSConfig=True`, expected because they share o
 certificate. Probed on `GET /backup-target` via `--resolve` on both bare names: forged
 `mtls-certificate`, `ssl-client-cert` and `x-forwarded-client-cert` headers all get
 `auth-missing-certificate`, and an unenrolled self-signed certificate in the handshake
-gets `auth-certificate-not-found`. The `drain` stage is in the repo, not yet applied. Previews of each stage
-were clean.
+gets `auth-certificate-not-found`. An enrolled device then reached the bare names on
+Envoy through an `/etc/hosts` override with its tailscale identity detached, and
+Envoy's access log showed its requests (it appears as the NLB's address, since it
+connected over IPv4).
+
+The `drain` stage is applied (2026-12-04): the Ingress carries the external-dns ignore
+annotation, the bare-domain routes do not, and the authoritative records for both names
+return the Envoy NLB's addresses. nginx served about 140 meta requests per minute before
+the change. About a third of that stayed on nginx afterwards: a dozen fleet `bestool-canopy`
+clients holding long-lived HTTP/2 connections, which only re-resolve DNS when a connection
+closes. Rolling the nginx controller closed them, and nginx's meta traffic was zero for
+the next nine minutes, with Envoy at about 76 `bestool-canopy` requests per minute and no
+5xx on the bare names. Tamanu servers `POST /servers` to meta and get 405 on both paths;
+that predates the move. Before `primary`, check again that nginx's meta traffic is still
+zero, since a client with a stale resolver could still be reaching it.
 
 Client IP: nginx believed client-supplied `X-Forwarded-For` because of an out-of-band
 `use-forwarded-headers: true` on its ConfigMap; `k8s-essentials` now sets it `false`, so
-nginx uses the PROXY protocol address (see [Migration rules](#migration-rules)). Applied and verified on
+nginx uses the PROXY protocol address (a migration rule, since removed). Applied and verified on
 2026-10-16: a request with a forged `X-Forwarded-For` is logged with the real address by
 both nginx and canopy, and canopy's `req.ip` shows real public addresses. Envoy cannot
 use the PROXY protocol alongside HTTP/3, and its IPv6 targets see IPv4 clients as the
@@ -107,15 +128,14 @@ Operational notes for the next applies:
   context selected (`kubectl config view --raw > kc; KUBECONFIG=kc kubectl config
   use-context main`).
 
-Next: `drain`, optionally after an enrolled device is pointed at the bare names via
-`--resolve`.
+Next: hold `drain` over the weekend and pick up on Monday: confirm nginx's meta traffic
+is still zero, then `primary`.
 
 ## Context
 
 `tamanu-meta-prod/meta` is the last nginx-class Ingress in the fleet. Nothing else on the
 main cluster uses `ingressClassName: nginx`, and the demo cluster has none at all. So
-this workload is the whole remaining blocker on the cleanup rule under
-[Migration rules](#migration-rules), and finishing it retires ingress-nginx entirely.
+this workload was the whole remaining blocker on retiring ingress-nginx.
 
 The Envoy side is already half-built and live. `pulumi/canopy/src/servers.ts` creates a
 Gateway with listeners on `gw.meta.tamanu.app` and `gw.meta.tamanu.io`, which has been
@@ -254,8 +274,9 @@ To close it before `drain` or `primary`:
 - check HTTP requests to a migrated hostname get a redirect to HTTPS, not a connection failure.
 
 The ingress spec states the end state, except that its load balancing requirement now names
-TCP 80. The pollen and dhis2 Gateways also have no port 80 listener, so they are not yet compliant
-with the Gateway requirement either.
+TCP 80. The port 80 listener requirement is scoped to Gateways serving tamanu-meta: the other
+Gateways (pollen, dhis2 and Tamanu on-k8s) have none and answer plain HTTP with a 404, which
+was accepted because no client of those hostnames uses `http://`.
 
 ## Implementation
 
@@ -354,13 +375,13 @@ which recreates the Ingress and nginx-side public-server unadvertised.
 
 ### Retiring nginx
 
-Once `primary` has held, remove:
+Done. Removed once `primary` had held:
 
 - the `ingress-nginx` Helm release and its NLB service in `pulumi/k8s-essentials/ingress.ts`;
 - `pulumi/canopy/src/ca.ts` in its entirety, along with its import in `servers.ts`. It
   exists only to satisfy the nginx `auth-tls-secret` annotation, and deleting the
   Certificate takes the `ca-root` secret with it;
-- the rules under [Migration rules](#migration-rules) once they have been carried out;
+- the migration rules, which are gone from this plan once carried out;
 - `--source=ingress` at `pulumi/k8s-core/externalDns.ts:150` and the corresponding
   ClusterRole rule granting access to Ingress resources.
 
@@ -377,27 +398,9 @@ other workloads.
    `ssl-client-cert`. Then verify client-certificate auth over `gw.`. Applied and verified with an
    enrolled device (2026-12-04).
 4. `shadow`, then verify the real hostnames on Envoy via `--resolve`.
-5. `drain`; wait out several TTLs and nginx traffic.
-6. `primary`.
-7. Retire ingress-nginx, `ca.ts`, and the `--source=ingress` argument.
-
-## Migration rules
-
-These rules held while ingress-nginx and the Gateway served traffic side by side.
-They were removed from the ingress spec, which describes the end state, and apply until the cleanup below is done.
-
-- An NLB fronts the ingress-nginx controller, handling TCP 80 and TCP 443.
-  It is separate from the Envoy NLB and shares no target groups with it.
-- ingress-nginx takes the client IP from the PROXY protocol header sent by its NLB, and does not take it from an `X-Forwarded-For` header supplied by the client.
-- An IngressClass named `nginx`, backed by ingress-nginx, exists.
-  It is removed once every workload has moved to an HTTPRoute.
-- external-dns watches both the `ingress` and `gateway-httproute` sources.
-  The `ingress` source is removed once every Ingress resource is gone.
-- Workloads move from Ingress to HTTPRoute one at a time, each validated before the next begins.
-  Tamanu on-k8s goes first, because it exercises timeout configuration, and tamanu-meta goes last, because it carries mTLS and the highest risk.
-- While a workload moves, the Gateway serves it on a `gw.`-prefixed alias of each of its domains, with the routing, timeout, body-size and client-certificate configuration of its eventual primary path.
-  Serving the primary domains on the Gateway is separable from advertising them in DNS.
-- While a workload authenticating by client certificate is served by both paths, each path reaches a backend that trusts only the client-certificate header that path's proxy sets, and both paths can authenticate clients at once.
-- When a workload's domains move, DNS is pointed at the Gateway while ingress-nginx still serves them, and ingress-nginx keeps serving them until the change has propagated.
-  No domain is unclaimed by both paths in DNS at any point.
-- Cleanup, once every workload has moved: remove the ingress-nginx Helm release, the nginx NLB, the `--source=ingress` argument of external-dns and its ClusterRole rule.
+5. `drain`; wait out several TTLs and nginx traffic. Done (2026-12-04): nginx's meta traffic
+   was zero after rolling the controller to close long-lived connections.
+6. `primary`. Done (2026-12-04).
+7. Retire ingress-nginx, `ca.ts`, and the `--source=ingress` argument. Done (2026-12-04). The
+   nginx NLB's deletion protection was turned off first, since the load balancer controller
+   cannot delete a protected NLB.

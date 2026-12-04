@@ -50,7 +50,6 @@ Stack config files (`Pulumi.<stack>.yaml`) are gitignored: pull them with [refre
 | AWS Backup of the EKS cluster resource | k8s-core | `awsBackup.ts` | none |
 | OpenCost IAM role and buckets | k8s-core | `opencost.ts` | none |
 | Envoy Gateway, Gateway API CRDs, GatewayClass `envoy`, HTTP/3 admission policy | k8s-essentials | `envoyGateway.ts` | `envoy-gateway-system` |
-| NGINX ingress (optional) | k8s-essentials | `ingress.ts` | `ingress-system` |
 | Tailscale operator, optional exit node | k8s-essentials | `tailscale.ts` | `tailscale-system` |
 | Prometheus, metrics-server, OpenCost, engineer `view` binding | k8s-essentials | `metrics/` | `metrics-system` |
 | CloudNativePG, Barman Cloud plugin, image catalogs | k8s-essentials | `postgres/cnpg.ts` | `cnpg-system` |
@@ -71,7 +70,7 @@ Placement is by node purpose label `bes.node.purpose` ([K8SNOD](../spec/kubernet
 | purpose | components (required affinity) |
 |---|---|
 | `system` | Karpenter, external-dns, CNPG, Barman plugin, HNC, py-kube-downscaler |
-| `ingress` | AWS Load Balancer Controller, cert-manager, Envoy Gateway controller and proxies, NGINX, Tailscale operator |
+| `ingress` | AWS Load Balancer Controller, cert-manager, Envoy Gateway controller and proxies, Tailscale operator |
 | `workload` | Prometheus, OpenCost, pgsnap operator, application workloads |
 | `tailscale-exit` | the Tailscale exit node, when enabled |
 

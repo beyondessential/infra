@@ -37,10 +37,6 @@ import './tailscale.ts';
 
 import './roles/index.ts';
 
-if (cfg.getBoolean('nginxEnabled') ?? true) {
-  await import('./ingress.ts');
-}
-
 if (cfg.getBoolean('postgresEnabled') ?? true) {
   await import('./postgres/cnpg.ts');
 }

@@ -78,11 +78,6 @@ const clusterRole = new k8s.rbac.v1.ClusterRole(
         verbs: ['get', 'watch', 'list'],
       },
       {
-        apiGroups: ['extensions', 'networking.k8s.io'],
-        resources: ['ingresses'],
-        verbs: ['get', 'watch', 'list'],
-      },
-      {
         apiGroups: ['gateway.networking.k8s.io'],
         resources: ['gateways', 'httproutes'],
         verbs: ['get', 'watch', 'list'],
@@ -147,7 +142,6 @@ new k8s.apps.v1.Deployment(
               image: `registry.k8s.io/external-dns/external-dns:v${EXTDNS_VERSION}`,
               args: [
                 '--source=service',
-                '--source=ingress',
                 '--source=gateway-httproute',
                 ...externalDnsZoneDomains.map((zone) => interpolate`--domain-filter=${zone}`),
                 '--provider=aws',

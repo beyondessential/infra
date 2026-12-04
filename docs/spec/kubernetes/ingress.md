@@ -31,7 +31,11 @@ A Gateway of that class MUST have a listener on TCP 443 that terminates TLS.
 
 A Gateway of that class MUST have a listener on UDP 443 for [HTTP/3](https://www.rfc-editor.org/rfc/rfc9114), using the same TLS configuration as the TCP 443 listener.
 
-A Gateway of that class MUST have a listener on TCP 80 that redirects every request to HTTPS.
+A Gateway of that class that serves [tamanu-meta](../overview.md#tamanu-meta) MUST have a listener on TCP 80 that redirects every request to HTTPS.
+
+> [!NOTE]
+> Other Gateways have no TCP 80 listener, and a plain HTTP request to them gets a 404.
+> Browsers upgrade a typed hostname to HTTPS, and no client of those hostnames uses `http://`.
 
 The Gateway MUST terminate TLS and forward requests to backend services as plain HTTP.
 
