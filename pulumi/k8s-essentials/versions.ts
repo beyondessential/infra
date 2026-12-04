@@ -28,10 +28,6 @@ export const GATEWAY_API_VERSION = 'v1.5.1';
 // tag on the repo
 export const HNC_VERSION = '1.1.0';
 
-// https://artifacthub.io/packages/helm/ingress-nginx/ingress-nginx
-// helm chart version
-export const NGINXINGRESS_VERSION = '4.15.1';
-
 // https://artifacthub.io/packages/helm/opencost/opencost
 // helm chart version
 export const OPENCOST_VERSION = '2.5.11';

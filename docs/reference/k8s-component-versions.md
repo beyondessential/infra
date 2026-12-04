@@ -13,7 +13,6 @@ The values are a snapshot read from the code; the file named is the authority, s
 | external-dns | `0.20.0` | controller image tag | `pulumi/k8s-core/versions.ts` |
 | Envoy Gateway | `v1.8.3` | Helm chart, and the CRD chart `gateway-crds-helm` at the same version | `pulumi/k8s-essentials/versions.ts` |
 | Gateway API CRDs | `v1.5.1` | experimental bundle; checked against the cluster before deploy | `pulumi/k8s-essentials/versions.ts` |
-| NGINX ingress | `4.15.1` | Helm chart | `pulumi/k8s-essentials/versions.ts` |
 | HNC | `1.1.0` | source tag built by an init container at pod start | `pulumi/k8s-essentials/versions.ts` |
 | OpenCost | `2.5.11` | Helm chart | `pulumi/k8s-essentials/versions.ts` |
 | metrics-server | `3.14.0` | Helm chart (metrics-server `v0.9.0`) | `pulumi/k8s-essentials/versions.ts` |
