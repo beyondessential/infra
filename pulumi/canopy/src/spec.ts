@@ -5,7 +5,6 @@ import { CAN_RUN_ON_SPOT } from '../../common/k8s/tolerations.ts';
 import { PostgresUrlSecretKey } from '../../common/k8s/postgresUrl.ts';
 
 import { image } from './image.ts';
-import './ca.ts';
 import { dbReady } from './db.ts';
 import { dnsZones } from './dns-zones.ts';
 import { POOLER_RO_HOST, POOLER_RW_HOST } from './pooler.ts';

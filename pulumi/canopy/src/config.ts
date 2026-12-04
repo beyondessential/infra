@@ -22,33 +22,11 @@ export const domains: string[] = cfg.getObject('domains') ?? [
 ];
 
 /**
- * How far along the move from ingress-nginx to Envoy Gateway this deployment is.
- *
- * - `staging`: the Gateway serves `gw.`-prefixed aliases of each domain and the
- *   nginx Ingress serves the domains themselves.
- * - `shadow`: the Gateway additionally serves the bare domains, but only the
- *   aliases are advertised in DNS and nginx still serves the domains. The bare
- *   domains can be exercised on Envoy by resolving them at its load balancer.
- * - `drain`: DNS for the bare domains points at the Gateway, and the nginx
- *   Ingress keeps serving clients still resolving to it, unadvertised.
- * - `primary`: the nginx Ingress is gone. The aliases stay, as a name that
- *   always addresses Envoy.
+ * Alias prefix for a name that always addresses the Gateway. It stayed after the
+ * move from ingress-nginx, as a way to reach Envoy regardless of what the bare
+ * domains resolve to.
  */
-export type EnvoyStage = 'staging' | 'shadow' | 'drain' | 'primary';
-const _envoyStage = cfg.get('envoyStage') ?? 'staging';
-if (!['staging', 'shadow', 'drain', 'primary'].includes(_envoyStage)) {
-  throw new Error(`Invalid envoyStage: ${_envoyStage}`);
-}
-export const envoyStage = _envoyStage as EnvoyStage;
-
-/** Alias prefix used to reach a domain on the Gateway while nginx still owns it. */
 export const gatewayAlias = (domain: string) => `gw.${domain}`;
-
-/** Whether the Gateway serves the bare domains at all. */
-export const gatewayServesDomains = envoyStage !== 'staging';
-
-/** Whether the Gateway's bare-domain route is the one external-dns publishes. */
-export const gatewayAdvertisesDomains = envoyStage === 'drain' || envoyStage === 'primary';
 
 /**
  * Listeners the Gateway terminates TLS for.
@@ -59,26 +37,15 @@ export const gatewayAdvertisesDomains = envoyStage === 'drain' || envoyStage ===
  */
 export const gatewayListeners: Array<{ name: string; hostname: string }> = [
   ...domains.map((domain) => ({ name: `${domain}-public`, hostname: gatewayAlias(domain) })),
-  ...(gatewayServesDomains
-    ? domains.map((domain) => ({ name: `${domain}-primary`, hostname: domain }))
-    : []),
+  ...domains.map((domain) => ({ name: `${domain}-primary`, hostname: domain })),
 ];
 
-/** Whether the deprecated nginx Ingress still serves the bare domains. */
-export const nginxIngressEnabled = envoyStage !== 'primary';
-
-/** Whether the nginx Ingress is the one external-dns publishes the bare domains from. */
-export const nginxIngressAdvertised = !gatewayAdvertisesDomains;
-
-/**
- * Maximum request body size, matching the 50m the nginx controller enforces
- * cluster-wide via proxy-body-size.
- */
+/** Maximum request body size (spec: K8SING#envoy-proxy). */
 export const maxRequestBody = '50Mi';
 
 /**
- * Request timeout, matching the nginx controller default this workload relied on
- * before migrating. Envoy's own route default is 15s, which is far shorter.
+ * Request timeout. Envoy's own route default is 15s, which is far shorter than
+ * this workload needs.
  */
 export const requestTimeout = '60s';
 

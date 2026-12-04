@@ -1,15 +1,10 @@
-import { interpolate } from '@pulumi/pulumi';
 import * as k8s from '@pulumi/kubernetes';
 import {
   costLabels,
   domains,
-  gatewayAdvertisesDomains,
   gatewayAlias,
   gatewayListeners,
-  gatewayServesDomains,
   maxRequestBody,
-  nginxIngressAdvertised,
-  nginxIngressEnabled,
   normalizedStack,
   publicServerVersionsSecret,
   replicas,
@@ -28,7 +23,6 @@ import { API_GROUP as GATEWAY_API_GROUP } from '../../common/k8s/gateway/consts/
 import { HTTPRouteFilterType } from '../../common/k8s/gateway/consts/HTTPRouteFilterType.ts';
 
 import { namespace } from './namespace.ts';
-import { caRootCert } from './ca.ts';
 import { labels } from './labels.ts';
 import { acmeEnv } from './canopy-acme.ts';
 import { artifactStoreEnv } from './canopy-artifacts.ts';
@@ -61,9 +55,8 @@ const publicService = (name: string, task: string) =>
     { replaceOnChanges: ['clusterIP'] },
   );
 
-// The backend trusts exactly one client-certificate header, so nginx and the
-// Gateway each front their own public-server: the Gateway's trusts XFCC, nginx's
-// the header nginx sets (plan: docs/plans/canopy-envoy-migration.md#migration-rules).
+// The backend trusts exactly one client-certificate header: this one reads the
+// XFCC header the Gateway sets.
 const envoyPublicSvc = publicService('public-server-envoy', 'public-envoy');
 
 const httpListenerName = (name: string) => `${name}-http`;
@@ -104,7 +97,7 @@ const gateway = Gateway('http', {
   clientTrafficPolicyExtraSpec: {
     tls: {
       // Request a client certificate during the handshake without verifying it,
-      // and serve clients that present none — nginx's optional_no_ca. Client
+      // and serve clients that present none. Client
       // certificates here are self-signed and authenticated by the backend,
       // which pins their public key, so there is no CA to validate against.
       //
@@ -151,18 +144,12 @@ BackendTrafficPolicy('http', {
   },
 });
 
-// external-dns skips a resource whose controller annotation names another
-// controller, which separates serving a hostname from advertising it in DNS
-// (plan: docs/plans/canopy-envoy-migration.md#migration-rules).
-const externalDnsIgnored = { 'external-dns.alpha.kubernetes.io/controller': 'none' };
-
-const routeMetadata = (advertised: boolean) => ({
+const routeMetadata = {
   namespace,
   annotations: {
     'pulumi.com/patchForce': 'true',
-    ...(advertised ? {} : externalDnsIgnored),
   },
-});
+};
 
 // Attaches a route to the named listener of each hostname, so it binds to one
 // port only: a route without a sectionName binds to every listener its hostnames
@@ -179,9 +166,9 @@ const parentRefsFor = (hostnames: string[], listenerName: (name: string) => stri
     }));
 
 // spec: K8SING#gateway
-const redirectRoute = (name: string, hostnames: string[], advertised: boolean) =>
+const redirectRoute = (name: string, hostnames: string[]) =>
   HTTPRoute(name, {
-    metadata: routeMetadata(advertised),
+    metadata: routeMetadata,
     spec: {
       parentRefs: parentRefsFor(hostnames, httpListenerName),
       hostnames,
@@ -198,9 +185,9 @@ const redirectRoute = (name: string, hostnames: string[], advertised: boolean) =
     },
   });
 
-const gatewayRoute = (name: string, hostnames: string[], advertised: boolean) =>
+const gatewayRoute = (name: string, hostnames: string[]) =>
   HTTPRoute(name, {
-    metadata: routeMetadata(advertised),
+    metadata: routeMetadata,
     spec: {
       parentRefs: parentRefsFor(hostnames, (listener) => listener),
       hostnames,
@@ -214,7 +201,7 @@ const gatewayRoute = (name: string, hostnames: string[], advertised: boolean) =>
             },
           ],
           // XFCC is overwritten by the Gateway, but these pass through untouched,
-          // and a backend trusting the nginx path would believe them.
+          // and a backend honouring them would believe a client-supplied one.
           // spec: K8SING#client-certificates
           filters: [
             {
@@ -233,18 +220,13 @@ const gatewayRoute = (name: string, hostnames: string[], advertised: boolean) =>
     },
   });
 
-gatewayRoute('http', domains.map(gatewayAlias), true);
-redirectRoute('http-redirect', domains.map(gatewayAlias), true);
-
-const domainsRoute = gatewayServesDomains
-  ? gatewayRoute('http-domains', domains, gatewayAdvertisesDomains)
-  : undefined;
-if (gatewayServesDomains) {
-  redirectRoute('http-domains-redirect', domains, gatewayAdvertisesDomains);
-}
+gatewayRoute('http', domains.map(gatewayAlias));
+redirectRoute('http-redirect', domains.map(gatewayAlias));
+gatewayRoute('http-domains', domains);
+redirectRoute('http-domains-redirect', domains);
 
 // spec: K8SCNP#workloads
-function publicServer(name: string, task: string, certHeader: 'mtls' | 'xfcc') {
+function publicServer(name: string, task: string) {
   return new k8s.apps.v1.Deployment(
     name,
     {
@@ -285,10 +267,9 @@ function publicServer(name: string, task: string, certHeader: 'mtls' | 'xfcc') {
                   name: 'STATUS_PAGE_URL',
                   value: `https://${tailscaleHostname}.${TAILNET_DOMAIN}/`,
                 },
-                // plan: docs/plans/canopy-envoy-migration.md#migration-rules
                 {
                   name: 'CANOPY_DEVICE_AUTH_CERT_HEADER',
-                  value: certHeader,
+                  value: 'xfcc',
                 },
                 {
                   name: 'CLIENT_IP_SOURCE',
@@ -340,59 +321,7 @@ function publicServer(name: string, task: string, certHeader: 'mtls' | 'xfcc') {
   );
 }
 
-publicServer('public-server-envoy', 'public-envoy', 'xfcc');
-
-// Deprecated: superseded by the Gateway above, unadvertised at `drain` and
-// removed at `primary`. Its auth-tls-secret names a CA only because ingress-nginx
-// will not request or forward a client certificate without one named; the
-// certificates it forwards do not chain to it (spec: K8SING#client-certificates).
-if (nginxIngressEnabled) {
-  const publicSvc = publicService('public-server', 'public');
-  publicServer('public-server', 'public', 'mtls');
-
-  new k8s.networking.v1.Ingress(
-    'http',
-    {
-      metadata: {
-        namespace,
-        name: 'meta',
-        annotations: {
-          ...letsencryptCertificate(),
-          'nginx.ingress.kubernetes.io/auth-tls-secret': interpolate`${caRootCert.metadata.namespace}/${caRootCert.metadata.name}`,
-          'nginx.ingress.kubernetes.io/auth-tls-verify-client': 'optional_no_ca',
-          'nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream': 'true',
-          ...(nginxIngressAdvertised ? {} : externalDnsIgnored),
-        },
-      },
-      spec: {
-        ingressClassName: 'nginx',
-        tls: [{ hosts: domains, secretName: 'http-tls' }],
-        rules: domains.map((host) => ({
-          host,
-          http: {
-            paths: [
-              {
-                path: '/',
-                pathType: 'Prefix',
-                backend: {
-                  service: {
-                    name: publicSvc.metadata.name,
-                    port: {
-                      name: 'http',
-                    },
-                  },
-                },
-              },
-            ],
-          },
-        })),
-      },
-    },
-    // Updated after the Gateway's route, so that on the way to `drain` the
-    // domains are claimed by both before nginx gives them up, and never by neither.
-    { dependsOn: domainsRoute ? [domainsRoute] : [] },
-  );
-}
+publicServer('public-server-envoy', 'public-envoy');
 
 const privateSvc = new k8s.core.v1.Service('private-server', {
   metadata: {
