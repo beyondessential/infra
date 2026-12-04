@@ -92,8 +92,10 @@ new k8s.helm.v3.Release(
             'service.beta.kubernetes.io/aws-load-balancer-proxy-protocol': '*',
             'service.beta.kubernetes.io/aws-load-balancer-target-group-attributes':
               'preserve_client_ip.enabled=true',
+            // Off ahead of retiring ingress-nginx: the load balancer controller cannot
+            // delete a protected NLB, and the Service would be stuck terminating.
             'service.beta.kubernetes.io/aws-load-balancer-attributes':
-              'deletion_protection.enabled=true',
+              'deletion_protection.enabled=false',
             'service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags':
               clusterName.apply((clusterName) =>
                 Object.entries({
