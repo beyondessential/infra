@@ -1165,6 +1165,7 @@ metadata:
     argocd.argoproj.io/sync-wave: '4'
     cert-manager.io/cluster-issuer: letsencrypt
     cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: '384'
   name: facility-1
   namespace: tamanu-main
 spec:

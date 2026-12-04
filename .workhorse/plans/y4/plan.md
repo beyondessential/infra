@@ -19,7 +19,7 @@ Every ECDSA key this repo generates for a certificate moves to P-384.
 
 ## Checklist
 
-- [ ] `tamanu/on-k8s/renderer/src/gateway.rs`: add `cert-manager.io/private-key-size: "384"`, cite `spec: K8SING#certificates`, update snapshots
+- [x] `tamanu/on-k8s/renderer/src/gateway.rs`: add `cert-manager.io/private-key-size: "384"`, cite `spec: K8SING#certificates`, update snapshots
 - [x] `pulumi/canopy/src/servers.ts` (Gateway and ingress), `pulumi/pollen/src/ingress.ts`, `pulumi/tamanu/dhis2/src/servers.ts`: same annotation, through a shared `letsencryptCertificate()` in `pulumi/common/k8s/annotations.ts`
 - [x] `pulumi/canopy/src/ca.ts`: `size: 384`
 - [x] `pulumi/common/ValidCertificate.ts`: default `EC_secp384r1`

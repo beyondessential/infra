@@ -2901,6 +2901,7 @@ metadata:
     argocd.argoproj.io/sync-wave: '4'
     cert-manager.io/cluster-issuer: letsencrypt
     cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: '384'
   name: central
   namespace: tamanu-main
 spec:
@@ -2923,6 +2924,7 @@ metadata:
     argocd.argoproj.io/sync-wave: '4'
     cert-manager.io/cluster-issuer: letsencrypt
     cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: '384'
   name: facility-1
   namespace: tamanu-main
 spec:
@@ -2945,6 +2947,7 @@ metadata:
     argocd.argoproj.io/sync-wave: '4'
     cert-manager.io/cluster-issuer: letsencrypt
     cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: '384'
   name: facility-2
   namespace: tamanu-main
 spec:
@@ -2967,6 +2970,7 @@ metadata:
     argocd.argoproj.io/sync-wave: '4'
     cert-manager.io/cluster-issuer: letsencrypt
     cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: '384'
   name: patient-portal
   namespace: tamanu-main
 spec:
