@@ -17,7 +17,7 @@ The requirements in this spec apply to the load balancer, Gateway, certificates,
 
 ## Load balancing
 
-An NLB MUST front the Envoy Gateway proxy pods, handling TCP 443 and UDP 443.
+An NLB MUST front the Envoy Gateway proxy pods, handling TCP 80, TCP 443 and UDP 443.
 
 ## Ingress classes
 

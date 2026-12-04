@@ -82,6 +82,13 @@ new k8s.helm.v3.Release(
             'service.beta.kubernetes.io/aws-load-balancer-nlb-target-type': 'ip',
             'service.beta.kubernetes.io/aws-load-balancer-ip-address-type': 'dualstack',
             'service.beta.kubernetes.io/aws-load-balancer-scheme': 'internet-facing',
+            // Zone 2a's NAT subnet is a /28 shared with the Envoy NLB, an ingress node
+            // and the NAT gateway. ELB wants 8 free addresses there for any SetSubnets
+            // call, and with nginx's node in it only 7 are free, so the load balancer
+            // controller could not update the Envoy NLB. Leaving that zone frees one.
+            // Remove once ingress-nginx is retired.
+            'service.beta.kubernetes.io/aws-load-balancer-subnets':
+              'core-network-nat-b,core-network-nat-c',
             'service.beta.kubernetes.io/aws-load-balancer-proxy-protocol': '*',
             'service.beta.kubernetes.io/aws-load-balancer-target-group-attributes':
               'preserve_client_ip.enabled=true',

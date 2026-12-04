@@ -65,6 +65,8 @@ const publicService = (name: string, task: string) =>
 // the header nginx sets (plan: docs/plans/canopy-envoy-migration.md#migration-rules).
 const envoyPublicSvc = publicService('public-server-envoy', 'public-envoy');
 
+const httpListenerName = (name: string) => `${name}-http`;
+
 // spec: K8SCNP#public-hostnames
 const gateway = Gateway('http', {
   metadata: {
@@ -77,16 +79,27 @@ const gateway = Gateway('http', {
   },
   spec: {
     gatewayClassName: GATEWAY_CLASS_ENVOY,
-    listeners: gatewayListeners.map(({ name, hostname }) => ({
-      name,
-      hostname,
-      port: 443,
-      protocol: 'HTTPS',
-      tls: {
-        mode: 'Terminate',
-        certificateRefs: [{ kind: 'Secret', name: 'gateway-tls' }],
-      },
-    })),
+    listeners: [
+      ...gatewayListeners.map(({ name, hostname }) => ({
+        name,
+        hostname,
+        port: 443,
+        protocol: 'HTTPS',
+        tls: {
+          mode: 'Terminate',
+          certificateRefs: [{ kind: 'Secret', name: 'gateway-tls' }],
+        },
+      })),
+      // Plain HTTP only redirects; the routes to the backend attach to the HTTPS
+      // listeners by name. Listing these after the HTTPS ones keeps their indices.
+      // spec: K8SING#gateway
+      ...gatewayListeners.map(({ name, hostname }) => ({
+        name: httpListenerName(name),
+        hostname,
+        port: 80,
+        protocol: 'HTTP',
+      })),
+    ],
   },
   clientTrafficPolicyExtraSpec: {
     tls: {
@@ -143,24 +156,53 @@ BackendTrafficPolicy('http', {
 // (plan: docs/plans/canopy-envoy-migration.md#migration-rules).
 const externalDnsIgnored = { 'external-dns.alpha.kubernetes.io/controller': 'none' };
 
-const gatewayRoute = (name: string, hostnames: string[], advertised: boolean) =>
-  HTTPRoute(name, {
-    metadata: {
+const routeMetadata = (advertised: boolean) => ({
+  namespace,
+  annotations: {
+    'pulumi.com/patchForce': 'true',
+    ...(advertised ? {} : externalDnsIgnored),
+  },
+});
+
+// Attaches a route to the named listener of each hostname, so it binds to one
+// port only: a route without a sectionName binds to every listener its hostnames
+// match, including the plain-HTTP ones.
+const parentRefsFor = (hostnames: string[], listenerName: (name: string) => string) =>
+  gatewayListeners
+    .filter(({ hostname }) => hostnames.includes(hostname))
+    .map(({ name }) => ({
+      group: GATEWAY_API_GROUP,
+      kind: gateway.kind,
       namespace,
-      annotations: {
-        'pulumi.com/patchForce': 'true',
-        ...(advertised ? {} : externalDnsIgnored),
-      },
-    },
+      name: gateway.metadata.name,
+      sectionName: listenerName(name),
+    }));
+
+// spec: K8SING#gateway
+const redirectRoute = (name: string, hostnames: string[], advertised: boolean) =>
+  HTTPRoute(name, {
+    metadata: routeMetadata(advertised),
     spec: {
-      parentRefs: [
+      parentRefs: parentRefsFor(hostnames, httpListenerName),
+      hostnames,
+      rules: [
         {
-          group: GATEWAY_API_GROUP,
-          kind: gateway.kind,
-          namespace,
-          name: gateway.metadata.name,
+          filters: [
+            {
+              type: HTTPRouteFilterType.RequestRedirect,
+              requestRedirect: { scheme: 'https', statusCode: 301 },
+            },
+          ],
         },
       ],
+    },
+  });
+
+const gatewayRoute = (name: string, hostnames: string[], advertised: boolean) =>
+  HTTPRoute(name, {
+    metadata: routeMetadata(advertised),
+    spec: {
+      parentRefs: parentRefsFor(hostnames, (listener) => listener),
       hostnames,
       rules: [
         {
@@ -192,10 +234,14 @@ const gatewayRoute = (name: string, hostnames: string[], advertised: boolean) =>
   });
 
 gatewayRoute('http', domains.map(gatewayAlias), true);
+redirectRoute('http-redirect', domains.map(gatewayAlias), true);
 
 const domainsRoute = gatewayServesDomains
   ? gatewayRoute('http-domains', domains, gatewayAdvertisesDomains)
   : undefined;
+if (gatewayServesDomains) {
+  redirectRoute('http-domains-redirect', domains, gatewayAdvertisesDomains);
+}
 
 // spec: K8SCNP#workloads
 function publicServer(name: string, task: string, certHeader: 'mtls' | 'xfcc') {
