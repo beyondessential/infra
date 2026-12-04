@@ -5,9 +5,8 @@
 `primary` is applied and ingress-nginx is retired: the Helm release, its NLB, `ca.ts`, the
 nginx-side public-server, the `envoyStage` config and the `--source=ingress` argument are gone.
 The tamanu-meta public API is served by Envoy Gateway only. What remains is the missing
-UDP 443 port on the Envoy Service (see Open, above) and the pollen and dhis2 port 80
-listeners. The sections below record how the move was done, including `envoyStage`, which
-no longer exists in the code.
+UDP 443 port on the Envoy Service (see Open, above). The sections below record how the move
+was done, including `envoyStage`, which no longer exists in the code.
 
 ## Status (2026-10-16, historical)
 
@@ -275,8 +274,9 @@ To close it before `drain` or `primary`:
 - check HTTP requests to a migrated hostname get a redirect to HTTPS, not a connection failure.
 
 The ingress spec states the end state, except that its load balancing requirement now names
-TCP 80. The pollen and dhis2 Gateways also have no port 80 listener, so they are not yet compliant
-with the Gateway requirement either.
+TCP 80. The port 80 listener requirement is scoped to Gateways serving tamanu-meta: the other
+Gateways (pollen, dhis2 and Tamanu on-k8s) have none and answer plain HTTP with a 404, which
+was accepted because no client of those hostnames uses `http://`.
 
 ## Implementation
 
