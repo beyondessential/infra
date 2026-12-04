@@ -15,10 +15,12 @@ pub const API_VERSION: &str = "gateway.networking.k8s.io/v1";
 pub const EG_API_VERSION: &str = "gateway.envoyproxy.io/v1alpha1";
 pub const GATEWAY_CLASS_ENVOY: &str = "envoy-gateway";
 
+// spec: K8SING#certificates
 fn cert_manager_annotations() -> Value {
 	json!({
 		"cert-manager.io/cluster-issuer": "letsencrypt",
 		"cert-manager.io/private-key-algorithm": "ECDSA",
+		"cert-manager.io/private-key-size": "384",
 	})
 }
 

@@ -2,6 +2,7 @@ import * as k8s from '@pulumi/kubernetes';
 import { GATEWAY_CLASS_ENVOY } from '../../constants/internal.ts';
 import { API_GROUP as GATEWAY_API_GROUP } from '../../common/k8s/gateway/consts/API.ts';
 import { Gateway } from '../../common/k8s/gateway/Gateway.ts';
+import { letsencryptCertificate } from '../../common/k8s/annotations.ts';
 import { HTTPRoute } from '../../common/k8s/gateway/HTTPRoute.ts';
 import { namespace } from './namespace.ts';
 import { labels } from './labels.ts';
@@ -32,8 +33,7 @@ const gateway = Gateway('pollen', {
   metadata: {
     namespace,
     annotations: {
-      'cert-manager.io/cluster-issuer': 'letsencrypt',
-      'cert-manager.io/private-key-algorithm': 'ECDSA',
+      ...letsencryptCertificate(),
       'pulumi.com/patchForce': 'true',
     },
   },

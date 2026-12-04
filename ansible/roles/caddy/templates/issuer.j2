@@ -1,5 +1,8 @@
 email {{ caddy_email }}
 
+# spec: LNXTLS#caddy-issuer
+key_type p384
+
 {% if caddy_zerossl_api_key is defined %}
 cert_issuer zerossl {{ caddy_zerossl_api_key }}
 {% endif %}

@@ -3,6 +3,7 @@ import { costLabels, domains, replicas } from './config.ts';
 
 import { GATEWAY_CLASS_ENVOY } from '../../../constants/internal.ts';
 import { Gateway } from '../../../common/k8s/gateway/Gateway.ts';
+import { letsencryptCertificate } from '../../../common/k8s/annotations.ts';
 import { HTTPRoute } from '../../../common/k8s/gateway/HTTPRoute.ts';
 import { API_GROUP as GATEWAY_API_GROUP } from '../../../common/k8s/gateway/consts/API.ts';
 
@@ -35,8 +36,7 @@ const gateway = Gateway('http', {
   metadata: {
     namespace,
     annotations: {
-      'cert-manager.io/cluster-issuer': 'letsencrypt',
-      'cert-manager.io/private-key-algorithm': 'ECDSA',
+      ...letsencryptCertificate(),
       'pulumi.com/patchForce': 'true',
     },
   },
