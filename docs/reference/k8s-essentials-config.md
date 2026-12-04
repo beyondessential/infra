@@ -16,6 +16,7 @@ The authority is the code: `rg 'cfg\.(get|require)' pulumi/k8s-essentials pulumi
 | `tailscaleClientSecret` | unset | Secret. Static OAuth credential kept by older clusters; it wins when both it and `tailscaleAudience` are set. | `tailscale.ts` |
 | `tailscaleOperatorDefaultTags` | `[tag:k8s-operator]` | Tags on the operator device. | `tailscale.ts` |
 | `tailscaleExitNodeName` | unset | Adds a `Connector` exit node of that name (tagged `tag:server`) on the `tailscale-exit` node pool. A rename in the stack needs the machine renamed back to generated in the Tailscale admin console (comment in `tailscale.ts`). | `tailscale.ts` |
+| `envoyServiceHttp3Patch` | `false` | Writes the Envoy Service's ports out in full (443/TCP, 80/TCP, 443/UDP) so the UDP port exists when Envoy Gateway would omit it: it adds the port only if the oldest Gateway's 443 listener has HTTP/3, which a Gateway requesting client certificates cannot. Set on a cluster whose oldest Gateway is the Canopy one. The list names every listener port, so a Gateway on another port needs `envoyGateway.ts` changed. | `envoyGateway.ts` |
 | `postgresEnabled` | `true` | CloudNativePG, the Barman Cloud plugin and the image catalogs. | `index.ts` |
 | `hncEnabled` | `true` | HNC CRDs, roles, manager and webhooks. | `index.ts` |
 | `downscalerEnabled` | `true` | py-kube-downscaler ([K8STSD](../spec/kubernetes/tamanu/scaledown.md#cluster-downscaler)). | `index.ts` |
